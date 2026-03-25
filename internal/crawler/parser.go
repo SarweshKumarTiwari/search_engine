@@ -2,7 +2,7 @@ package crawler
 
 import (
 	"app/internal/repositories"
-	"net/http"
+	"bytes"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -57,7 +57,7 @@ type Metadata struct {
 	Links       []string
 }
 
-func parser(page *http.Response, pagelinks []string, url string) {
+func parser(page []byte, pagelinks []string, url string) {
 
 	var metadata Metadata
 	metadata.Title = ""
@@ -65,7 +65,7 @@ func parser(page *http.Response, pagelinks []string, url string) {
 	metadata.Links = pagelinks
 	metadata.Url = url
 
-	doc, err3 := html.Parse(page.Body)
+	doc, err3 := html.Parse(bytes.NewReader(page))
 	if err3 != nil {
 		println("Error parsing HTML:", err3.Error())
 		return
@@ -86,23 +86,19 @@ func parser(page *http.Response, pagelinks []string, url string) {
 
 	var getDescriptionFromHead func(*html.Node)
 	getDescriptionFromHead = func(n *html.Node) {
-		if n.Type == html.ElementNode && n.Data == "head" {
-			for c := n.FirstChild; c != nil; c = c.NextSibling {
-				if c.Type == html.ElementNode && c.Data == "meta" {
-					var nameAttr, contentAttr string
-					for _, attr := range c.Attr {
-						if strings.ToLower(attr.Key) == "name" && strings.ToLower(attr.Val) == "description" {
-							nameAttr = attr.Val
-						}
-						if strings.ToLower(attr.Key) == "content" {
-							contentAttr = attr.Val
-						}
-					}
-					if nameAttr != "" && contentAttr != "" {
-						metadata.Description = contentAttr
-						return
-					}
+		if n.Type == html.ElementNode && n.Data == "meta" {
+			nameAttr, contentAttr := "", ""
+			for _, attr := range n.Attr {
+				switch strings.ToLower(attr.Key) {
+				case "name":
+					nameAttr = strings.ToLower(attr.Val)
+				case "content":
+					contentAttr = attr.Val
 				}
+			}
+			if nameAttr == "description" && contentAttr != "" {
+				metadata.Description = contentAttr
+				return
 			}
 		}
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
@@ -123,9 +119,6 @@ func parser(page *http.Response, pagelinks []string, url string) {
 		}
 	}
 	getAllHeadings(doc)
-	println(url)
-	println(metadata.Description, metadata.Title, metadata.Keywords)
-
 	err := repositories.InsertDocument("pages", metadata)
 	if err != nil {
 		println("Error inserting document:", err.Error())
@@ -141,8 +134,8 @@ func extractKeyWordsFromPage(pageContent string) []string {
 		if !IsStopWord(word) {
 			if words := strings.TrimSpace(word); words != "" {
 				word = words
+				keywords = append(keywords, word)
 			}
-			keywords = append(keywords, word)
 		}
 	}
 	return keywords

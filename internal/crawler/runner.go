@@ -1,29 +1,71 @@
 package crawler
 
-import "sync"
+import (
+	"context"
+	"errors"
+	"log"
+	"sync"
 
-func InitiateCrawlerBot(queue chan string, wg *sync.WaitGroup, m *sync.Map) {
-	println("working")
-	for url := range queue {
-		if url != "" {
-			println("crawling url:", url)
-			newLinks := crawlerBot(url)
-			for _, link := range newLinks {
-				_, loaded := m.Load(link)
-				if loaded {
-					println(loaded, link, "already visited, skipping")
-					continue
+	"github.com/redis/go-redis/v9"
+)
+
+func InitiateCrawlerBot(ctx context.Context, rq *RedisQueue, wg *sync.WaitGroup) {
+	defer wg.Done()
+	defer func() {
+		if r := recover(); r != nil {
+			log.Println("worker recovered from panic:", r)
+		}
+	}()
+
+	log.Println("worker started")
+
+	for {
+		// check context before popping
+		if ctx.Err() != nil {
+			log.Println("context done, worker exiting")
+			return
+		}
+
+		url, err := rq.Pop(ctx)
+		if err != nil {
+			if errors.Is(err, redis.Nil) {
+				// BRPOP timed out (no urls in queue), loop and check ctx again
+				continue
+			}
+			if ctx.Err() != nil {
+				// context cancelled during pop, clean exit
+				return
+			}
+			log.Println("pop error:", err)
+			continue
+		}
+
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					log.Println("panic while crawling:", url, "error:", r)
+					rq.MarkFailed(ctx, url)
 				}
-				m.Store(link, true)
-				select {
-				case queue <- link:
-				default:
-					println("Queue is full, skipping link:", link)
+			}()
+
+			log.Println("crawling:", url)
+			newLinks := crawlerBot(url)
+
+			if newLinks == nil {
+				rq.MarkFailed(ctx, url)
+				return
+			}
+
+			// push discovered links to redis queue
+			for _, link := range newLinks {
+				if err := rq.Push(ctx, link); err != nil {
+					log.Println("failed to push link:", link, err)
 				}
 			}
-		}
-	}
-	wg.Done()
-	// close(queue)
 
+			rq.MarkDone(ctx, url)
+			log.Printf("done: %s | pending: %d | visited: %d",
+				url, rq.Len(ctx), rq.VisitedCount(ctx))
+		}()
+	}
 }

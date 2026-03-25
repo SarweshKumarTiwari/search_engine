@@ -1,15 +1,64 @@
 package config
 
+import (
+	"log"
+	"os"
+	"strconv"
+
+	"github.com/joho/godotenv"
+)
+
 type Config struct {
-	Port        string
-	ESHost      string
-	Environment string
+	Port               string
+	ESHost             string
+	Environment        string
+	RedisHost          string
+	RedisPort          string
+	RedisPassword      string
+	RedisDB            int
+	EntryPoint         string
+	BotName            string
+	MaxCrawlDepth      int
+	MaxPagesToCrawl    int
+	QueueSize          int
+	MapSize            int
+	MaximumWordsInPage int
+}
+
+func getEnv(key, defaultVal string) string {
+	if val := os.Getenv(key); val != "" {
+		return val
+	}
+	return defaultVal
+}
+
+func toInt(s string, defaultVal int) int {
+	num, err := strconv.Atoi(s)
+	if err != nil {
+		return defaultVal
+	}
+	return num
 }
 
 func Load() *Config {
+	err := godotenv.Load()
+	if err != nil {
+		log.Printf("Error loading .env file: %v", err)
+	}
 	return &Config{
-		Port:        ":8080",
-		ESHost:      "http://localhost:9200",
-		Environment: "development",
+		Port:               getEnv("PORT", ":8080"),
+		ESHost:             getEnv("ES_HOST", "http://localhost:55002"),
+		Environment:        getEnv("ENVIRONMENT", "development"),
+		RedisHost:          getEnv("REDIS_HOST", "localhost"),
+		RedisPort:          getEnv("REDIS_PORT", "6385"),
+		RedisPassword:      getEnv("REDIS_PASSWORD", ""),
+		RedisDB:            toInt(getEnv("REDIS_DB", "0"), 0),
+		EntryPoint:         getEnv("ENTRY_POINT", "https://wanderon.in/"),
+		BotName:            getEnv("BOT_NAME", "MyBot"),
+		MaxCrawlDepth:      toInt(getEnv("MAX_CRAWL_DEPTH", "50"), 50),
+		MaxPagesToCrawl:    toInt(getEnv("MAX_PAGES_TO_CRAWL", "500"), 500),
+		QueueSize:          toInt(getEnv("QUEUE_SIZE", "50000"), 50000),
+		MapSize:            toInt(getEnv("MAP_SIZE", "50000"), 50000),
+		MaximumWordsInPage: toInt(getEnv("MAXIMUM_WORDS_IN_PAGE", "300"), 300),
 	}
 }

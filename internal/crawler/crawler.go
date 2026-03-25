@@ -1,8 +1,8 @@
 package crawler
 
 import (
+	"bytes"
 	"fmt"
-	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -13,7 +13,10 @@ import (
 func isLinkAllowed(link string, disallowedPaths []string, baseUrl string) bool {
 	route := strings.TrimPrefix(link, baseUrl)
 	for _, path := range disallowedPaths {
-		reg := regexp.MustCompile(path)
+		reg, err := regexp.Compile("^" + path)
+		if err != nil {
+			continue
+		}
 		if reg.MatchString(route) {
 			return false
 		}
@@ -21,8 +24,8 @@ func isLinkAllowed(link string, disallowedPaths []string, baseUrl string) bool {
 	return true
 }
 
-func HasNoIndex(resp *http.Response) (bool, error) {
-	doc, err := html.Parse(resp.Body)
+func HasNoIndex(resp []byte) (bool, error) {
+	doc, err := html.Parse(bytes.NewReader(resp))
 	if err != nil {
 		return false, fmt.Errorf("failed to parse HTML: %w", err)
 	}
@@ -88,11 +91,11 @@ func resolveURL(href string, baseUrl string) string {
 	return resolved.String()
 }
 
-func getAllLinksFromPage(page *http.Response, baseUrl string) []string {
+func getAllLinksFromPage(page []byte, baseUrl string) []string {
 	var links []string
 	var traverse func(*html.Node)
 
-	doc, err := html.Parse(page.Body)
+	doc, err := html.Parse(bytes.NewReader(page))
 	if err != nil {
 		println("error in parsing :", err.Error())
 		return nil
@@ -122,8 +125,26 @@ func getAllLinksFromPage(page *http.Response, baseUrl string) []string {
 	return links
 }
 
+func IsZipFile(urlInString string) bool {
+	var files = []string{".zip", ".rar", ".7z", ".tar", ".gz", ".zip", ".pkg", ".iso", ".dmg", ".exe", ".msi", ".apk"}
+	for _, file := range files {
+		if strings.HasSuffix(urlInString, file) {
+			return true
+		}
+	}
+	return false
+}
+
 func crawlerBot(urlInString string) []string {
-	result := getPage(urlInString)
+	result, err := getPage(urlInString)
+	if err != nil {
+		println("Error fetching page:", err.Error())
+		return []string{}
+	}
+	if IsZipFile(urlInString) {
+		println("Skipping zip file:", urlInString)
+		return []string{}
+	}
 	noIndex, err := HasNoIndex(result)
 	if err != nil {
 		println("Error checking for noindex:", err.Error())
@@ -132,12 +153,16 @@ func crawlerBot(urlInString string) []string {
 	if noIndex {
 		return []string{}
 	}
-	result2 := getPage(urlInString)
-	links := getAllLinksFromPage(result2, urlInString)
+	links := getAllLinksFromPage(result, urlInString)
 	disallowedPaths := getPemittedUrlsOfAWebsite(urlInString)
 	updatedLinks := []string{}
+	uniqueLinks := make(map[string]bool)
 	for _, link := range links {
 		if isLinkAllowed(link, disallowedPaths, urlInString) {
+			if uniqueLinks[link] || IsZipFile(link) {
+				continue
+			}
+			uniqueLinks[link] = true
 			if link != "" && link[0] == '/' {
 				updatedLinks = append(updatedLinks, urlInString+link)
 			} else {
@@ -147,7 +172,6 @@ func crawlerBot(urlInString string) []string {
 			println("Disallowed Link:", link)
 		}
 	}
-	result3 := getPage(urlInString)
-	parser(result3, updatedLinks, urlInString)
+	parser(result, updatedLinks, urlInString)
 	return updatedLinks
 }

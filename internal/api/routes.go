@@ -20,7 +20,7 @@ func Routes() *gin.Engine {
 	})
 	v1 := r.Group("/api/v1")
 	{
-		v1.POST("/search", handlers.SearchHandler)
+		v1.GET("/search", handlers.SearchHandler)
 	}
 	return r
 }

@@ -11,15 +11,16 @@ import (
 
 func SearchHandler(c *gin.Context) {
 	var searchRequest models.SearchResult
-	if err := c.ShouldBindJSON(&searchRequest); err != nil {
+	if err := c.ShouldBindQuery(&searchRequest); err != nil {
 		c.JSON(http.StatusBadRequest, models.Response{
 			Status:  "error",
-			Message: "Invalid request payload",
+			Message: "Invalid query parameters: " + err.Error(),
 		})
 		return
 	}
-	data := []models.PageMetadata{}
-	resp, err := repositories.SearchDocuments("your_index_name", searchRequest)
+	println(searchRequest.Word)
+	data := interface{}(nil)
+	resp, err := repositories.SearchDocuments("pages", searchRequest.Word, searchRequest.Limit*(searchRequest.Page-1), searchRequest.Limit)
 	if err != nil {
 		c.JSON(400, models.Response{
 			Status:  "error",

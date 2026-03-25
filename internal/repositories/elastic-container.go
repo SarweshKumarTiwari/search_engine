@@ -1,10 +1,12 @@
 package repositories
 
 import (
+	"app/internal/config"
 	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 
 	"github.com/elastic/go-elasticsearch/v8"
 	"github.com/elastic/go-elasticsearch/v8/esapi"
@@ -13,9 +15,11 @@ import (
 var esClient *elasticsearch.Client
 
 func Init() {
+	config := config.Load()
+	println(config.ESHost)
 	cfg := elasticsearch.Config{
 		Addresses: []string{
-			"http://localhost:55002",
+			config.ESHost,
 		},
 	}
 	client, err := elasticsearch.NewClient(cfg)
@@ -63,26 +67,31 @@ func InsertDocument(indexName string, document interface{}) error {
 	return nil
 }
 
-func SearchDocuments(indexName string, query interface{}) (*esapi.Response, error) {
+func SearchDocuments(indexName string, query string, from, size int) (*esapi.Response, error) {
 	searchBody := map[string]interface{}{
 		"query": map[string]interface{}{
 			"multi_match": map[string]interface{}{
 				"query":     query,
-				"fields":    []string{"title", "description"},
+				"fields":    []string{"Title", "Description"},
 				"fuzziness": "AUTO", // handles typos
 			},
 		},
 	}
 	data, err := json.Marshal(searchBody)
 	if err != nil {
+		log.Println("Error marshaling search query:", err.Error())
 		return nil, err
 	}
 	res, err := esClient.Search(
 		esClient.Search.WithIndex(indexName),
 		esClient.Search.WithBody(bytes.NewReader(data)),
 		esClient.Search.WithPretty(),
+		esClient.Search.WithFilterPath("hits"),
+		esClient.Search.WithFrom(from),
+		esClient.Search.WithSize(size),
 	)
 	if err != nil {
+		log.Println("Error executing search query:", err.Error())
 		return nil, err
 	}
 	return res, nil

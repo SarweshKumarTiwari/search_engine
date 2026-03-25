@@ -2,17 +2,15 @@ package crawler
 
 import "strings"
 
-const (
-	EntryPoint         = "https://go.dev"
-	BotName            = "MyBot"
-	MaxCrawlDepth      = 10
-	MaxPagesToCrawl    = 1000
-	QueueSize          = 10
-	MapSize            = 10000
-	MaximumWordsInPage = 500
-)
+var permissionForUserAgents = []string{"*"}
 
-var permissionForUserAgents = []string{"*", BotName}
+func SetBotName(botName string) {
+	if botName == "" {
+		permissionForUserAgents = []string{"*"}
+		return
+	}
+	permissionForUserAgents = []string{"*", botName}
+}
 
 func isAllowed(url string) bool {
 	for _, path := range permissionForUserAgents {
