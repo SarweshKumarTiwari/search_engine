@@ -50,13 +50,3 @@ jobs:
 
       docker pull ${{ secrets.DOCKER_USERNAME }}/search_engine:${{ github.sha }}
       docker compose up -d --no-deps app
-```
-
----
-
-**4. GitHub secrets needed:**
-```
-DOCKER_USERNAME   → your dockerhub username
-DOCKER_TOKEN      → dockerhub access token
-DROPLET_IP        → your droplet public IP
-SSH_PRIVATE_KEY   → your SSH private key
