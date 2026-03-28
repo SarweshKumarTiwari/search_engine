@@ -33,6 +33,7 @@ jobs:
 
             # write .env file on droplet from github secrets
             cat > .env << EOF
+            DOCKER_IMAGE=${{ vars.DOCKER_USERNAME }}/search_engine:${{ github.sha }}
             PORT=${{ vars.PORT }}
             ES_HOST=${{ vars.ES_HOST }}
             REDIS_HOST=${{ vars.REDIS_HOST }}
