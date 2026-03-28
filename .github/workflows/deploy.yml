@@ -29,7 +29,7 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           envs: ES_HOST,REDIS_HOST,REDIS_PORT,ENTRY_POINT,BOT_NAME,PORT,REDIS_DB,ENVIRONMENT,MAX_CRAWL_DEPTH,MAX_PAGES_TO_CRAWL,QUEUE_SIZE,MAP_SIZE,MAXIMUM_WORDS_IN_PAGE
           script: |
-            cd /app
+            cd app
 
             # write .env file on droplet from github secrets
             cat > .env << EOF
