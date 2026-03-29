@@ -1,6 +1,6 @@
 services:
   app:
-    image: ${DOCKER_IMAGE}
+    build: .
     container_name: search-engine
     mem_limit: 256m
     cpus: 0.5

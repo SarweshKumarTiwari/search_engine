@@ -27,27 +27,8 @@ jobs:
           host: ${{ secrets.DROPLET_IP }}
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: ES_HOST,REDIS_HOST,REDIS_PORT,ENTRY_POINT,BOT_NAME,PORT,REDIS_DB,ENVIRONMENT,MAX_CRAWL_DEPTH,MAX_PAGES_TO_CRAWL,QUEUE_SIZE,MAP_SIZE,MAXIMUM_WORDS_IN_PAGE
           script: |
-            cd app
-
-            # write .env file on droplet from github secrets
-            cat > .env << EOF
-            DOCKER_IMAGE=${{ vars.DOCKER_USERNAME }}/search_engine:${{ github.sha }}
-            PORT=${{ vars.PORT }}
-            ES_HOST=${{ vars.ES_HOST }}
-            REDIS_HOST=${{ vars.REDIS_HOST }}
-            REDIS_PORT=${{ vars.REDIS_PORT }}
-            ENVIRONMENT=${{ vars.ENVIRONMENT }}
-            ENTRY_POINT=${{ vars.ENTRY_POINT }}
-            BOT_NAME=${{ vars.BOT_NAME }}
-            MAX_CRAWL_DEPTH=${{ vars.MAX_CRAWL_DEPTH }}
-            MAX_PAGES_TO_CRAWL=${{ vars.MAX_PAGES_TO_CRAWL }}
-            QUEUE_SIZE=${{ vars.QUEUE_SIZE }}
-            MAP_SIZE=${{ vars.MAP_SIZE }}
-            MAXIMUM_WORDS_IN_PAGE=${{ vars.MAXIMUM_WORDS_IN_PAGE }}
-            REDIS_DB=${{ vars.REDIS_DB }}
-            EOF
-
-            docker pull ${{ vars.DOCKER_USERNAME }}/search_engine:${{ github.sha }}
+            cd /app
+            git pull origin main
             docker compose up -d --no-deps app
+            docker image prune -f
