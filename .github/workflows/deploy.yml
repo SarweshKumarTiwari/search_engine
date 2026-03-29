@@ -28,7 +28,7 @@ jobs:
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd /app
+            cd app
             git pull origin main
             docker compose up -d --no-deps app
             docker image prune -f
