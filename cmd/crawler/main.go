@@ -53,7 +53,7 @@ func runCrawlers(rq *crawler.RedisQueue, entryPoint string) {
 	crawler.MarkRunToday(rq)
 	log.Println("--- crawl session starting ---")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
 	// recover any urls that were in-progress when last session crashed

@@ -33,5 +33,5 @@ jobs:
             cd /app                                                          # ← fix /app
             git pull origin main
             docker pull ${{ vars.DOCKER_USERNAME }}/search_engine:latest    # ← always pull latest
-            docker compose up -d --no-deps app
+            docker compose up -d --force-recreate --no-deps app
             docker image prune -f
