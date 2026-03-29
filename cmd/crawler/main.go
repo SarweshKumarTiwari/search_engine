@@ -32,12 +32,12 @@ func main() {
 	}()
 
 	// run immediately on startup
-	runCrawlers(rq, cfg.EntryPoint)
+	runCrawlers(rq, cfg.EntryPoints)
 
 	// then run every day at midnight
 	c := cron.New()
 	c.AddFunc("0 0 * * *", func() {
-		runCrawlers(rq, cfg.EntryPoint)
+		runCrawlers(rq, cfg.EntryPoints)
 	})
 	c.Start()
 
@@ -45,7 +45,7 @@ func main() {
 	select {}
 }
 
-func runCrawlers(rq *crawler.RedisQueue, entryPoint string) {
+func runCrawlers(rq *crawler.RedisQueue, entryPoints []string) {
 	if !crawler.ShouldRunToday(rq) {
 		log.Println("Skipping crawl session - already run today")
 		return
@@ -53,14 +53,14 @@ func runCrawlers(rq *crawler.RedisQueue, entryPoint string) {
 	crawler.MarkRunToday(rq)
 	log.Println("--- crawl session starting ---")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
 	// recover any urls that were in-progress when last session crashed
 	rq.RecoverInProgress(ctx)
 
 	// seed queue if empty, otherwise resume from where we left off
-	rq.SeedIfEmpty(ctx, entryPoint)
+	rq.SeedIfEmpty(ctx, entryPoints)
 
 	log.Printf("pending urls: %d | visited: %d", rq.Len(ctx), rq.VisitedCount(ctx))
 

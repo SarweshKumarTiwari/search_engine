@@ -114,14 +114,16 @@ func (r *RedisQueue) RecoverInProgress(ctx context.Context) {
 	r.client.Del(ctx, inProgressKey)
 }
 
-// SeedIfEmpty seeds the queue with entry point if pending queue is empty
-func (r *RedisQueue) SeedIfEmpty(ctx context.Context, entryPoint string) {
+// SeedIfEmpty seeds the queue with entry points if pending queue is empty
+func (r *RedisQueue) SeedIfEmpty(ctx context.Context, entryPoints []string) {
 	count, _ := r.client.LLen(ctx, pendingKey).Result()
 	if count == 0 {
-		log.Println("queue empty, seeding with entry point:", entryPoint)
+		log.Printf("queue empty, seeding with %d entry points", len(entryPoints))
 		// clear visited so we can re-crawl everything fresh
 		r.client.Del(ctx, visitedKey)
-		r.Push(ctx, entryPoint)
+		for _, entryPoint := range entryPoints {
+			r.Push(ctx, entryPoint)
+		}
 	} else {
 		log.Printf("resuming with %d pending urls", count)
 	}

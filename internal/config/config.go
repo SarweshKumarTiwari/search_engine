@@ -17,7 +17,7 @@ type Config struct {
 	RedisPort          string
 	RedisPassword      string
 	RedisDB            int
-	EntryPoint         string
+	EntryPoints        []string
 	BotName            string
 	MaxCrawlDepth      int
 	MaxPagesToCrawl    int
@@ -41,6 +41,21 @@ func toInt(s string, defaultVal int) int {
 	return num
 }
 
+func parseCommaSeparated(s string) []string {
+	if s == "" {
+		return []string{}
+	}
+	result := []string{}
+	for _, item := range strings.Split(s, ",") {
+		trimmed := strings.TrimSpace(item)
+		println(trimmed)
+		if trimmed != "" {
+			result = append(result, trimmed)
+		}
+	}
+	return result
+}
+
 func Load() *Config {
 	err := godotenv.Load()
 	if err != nil {
@@ -58,7 +73,7 @@ func Load() *Config {
 		RedisPort:          getEnv("REDIS_PORT", "6385"),
 		RedisPassword:      getEnv("REDIS_PASSWORD", ""),
 		RedisDB:            toInt(getEnv("REDIS_DB", "0"), 0),
-		EntryPoint:         getEnv("ENTRY_POINT", "https://wanderon.in/"),
+		EntryPoints:        parseCommaSeparated(getEnv("ENTRY_POINTS", "")),
 		BotName:            getEnv("BOT_NAME", "MyBot"),
 		MaxCrawlDepth:      toInt(getEnv("MAX_CRAWL_DEPTH", "50"), 50),
 		MaxPagesToCrawl:    toInt(getEnv("MAX_PAGES_TO_CRAWL", "500"), 500),
