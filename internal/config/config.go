@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -45,8 +46,12 @@ func Load() *Config {
 	if err != nil {
 		log.Printf("Error loading .env file: %v", err)
 	}
+	port := getEnv("PORT", "8080")
+	if !strings.HasPrefix(port, ":") {
+		port = ":" + port
+	}
 	return &Config{
-		Port:               getEnv("PORT", ":8080"),
+		Port:               port,
 		ESHost:             getEnv("ES_HOST", "http://localhost:55002"),
 		Environment:        getEnv("ENVIRONMENT", "development"),
 		RedisHost:          getEnv("REDIS_HOST", "localhost"),

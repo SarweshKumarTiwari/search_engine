@@ -18,7 +18,9 @@ jobs:
 
       - name: Build and push image
         run: |
+          docker build -t ${{ vars.DOCKER_USERNAME }}/search_engine:latest .
           docker build -t ${{ vars.DOCKER_USERNAME }}/search_engine:${{ github.sha }} .
+          docker push ${{ vars.DOCKER_USERNAME }}/search_engine:latest
           docker push ${{ vars.DOCKER_USERNAME }}/search_engine:${{ github.sha }}
 
       - name: Deploy to droplet
@@ -28,7 +30,8 @@ jobs:
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd app
+            cd /app                                                          # ← fix /app
             git pull origin main
+            docker pull ${{ vars.DOCKER_USERNAME }}/search_engine:latest    # ← always pull latest
             docker compose up -d --no-deps app
             docker image prune -f
