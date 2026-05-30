@@ -334,10 +334,6 @@ For optimal performance:
 3. **Batch Size**: Modify crawl depth and page limits
 4. **Index Optimization**: Configure Elasticsearch shards/replicas
 
-## License
-
-MIT License - see LICENSE file for details
-
 ## Contributing
 
 1. Fork the repository
