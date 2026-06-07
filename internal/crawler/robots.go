@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func convertUrlsInRegx(urlInStrings []string) []string {
+func convertUrlsInRegex(urlInStrings []string) []string {
 	urls := []string{}
 	for _, u := range urlInStrings {
 		escaped := regexp.QuoteMeta(u)
@@ -18,7 +18,7 @@ func convertUrlsInRegx(urlInStrings []string) []string {
 	return urls
 }
 
-func getPemittedUrlsOfAWebsite(urlInString string) []string {
+func getDisallowedUrlsOfAWebsite(urlInString string) []string {
 	parsedURL, err := url.Parse(urlInString)
 	if err != nil {
 		return []string{}
@@ -29,7 +29,11 @@ func getPemittedUrlsOfAWebsite(urlInString string) []string {
 	if err != nil {
 		return []string{}
 	}
-	defer robotsTxt.Body.Close() // ✅ immediately after get
+	defer robotsTxt.Body.Close()
+
+	if robotsTxt.StatusCode != 200 {
+		return []string{}
+	}
 
 	readable, err := io.ReadAll(robotsTxt.Body)
 	if err != nil {
@@ -51,12 +55,12 @@ func getPemittedUrlsOfAWebsite(urlInString string) []string {
 		if strings.HasPrefix(line, "User-agent:") {
 			value := strings.SplitN(line, ":", 2)
 			if len(value) == 2 {
-				agentType = strings.TrimSpace(value[1]) // ✅ resets each block
+				agentType = strings.TrimSpace(value[1])
 			}
 		}
 
 		if strings.HasPrefix(line, "Disallow:") && agentType != "" && isAllowed(agentType) {
-			value := strings.SplitN(line, ":", 2) // ✅ split on first colon only
+			value := strings.SplitN(line, ":", 2)
 			if len(value) == 2 {
 				trimmed := strings.TrimSpace(value[1])
 				if trimmed != "" {
@@ -66,5 +70,5 @@ func getPemittedUrlsOfAWebsite(urlInString string) []string {
 		}
 	}
 
-	return convertUrlsInRegx(disallowedPaths)
+	return convertUrlsInRegex(disallowedPaths)
 }

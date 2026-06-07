@@ -154,7 +154,7 @@ func crawlerBot(urlInString string) []string {
 		return []string{}
 	}
 	links := getAllLinksFromPage(result, urlInString)
-	disallowedPaths := getPemittedUrlsOfAWebsite(urlInString)
+	disallowedPaths := getDisallowedUrlsOfAWebsite(urlInString)
 	updatedLinks := []string{}
 	uniqueLinks := make(map[string]bool)
 	for _, link := range links {
